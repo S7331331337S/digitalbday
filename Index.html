@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Project: TRISTAN // Level Up</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --dark-bg: #0a0a12;
+            --ui-panel: #141420;
+            --text-primary: #e0e0ff;
+        }
+
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            background-color: var(--dark-bg);
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--text-primary);
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* CRT Scanline Effect Overlay */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            position: relative;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- Screens --- */
+        .screen {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+            padding: 30px;
+        }
+        .hidden { opacity: 0; pointer-events: none; transform: scale(1.1); }
+        .active { opacity: 1; pointer-events: auto; transform: scale(1); }
+
+        /* --- Typography & UI Elements --- */
+        h1, h2 { font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: 2px; margin: 0; }
+        h1 { color: var(--neon-blue); text-shadow: 0 0 10px var(--neon-blue); font-size: 2.5rem; text-align: center; }
+        h2 { font-size: 1.5rem; margin-bottom: 20px; }
+        .sub-text { color: var(--neon-pink); margin-top: 10px; letter-spacing: 1px; }
+        
+        .ui-panel {
+            background: var(--ui-panel);
+            border: 2px solid var(--neon-blue);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.2);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        /* Corner accents for UI panel */
+        .ui-panel::before, .ui-panel::after { content: ''; position: absolute; width: 20px; height: 20px; border: 2px solid var(--neon-pink); }
+        .ui-panel::before { top: 0; left: 0; border-right: none; border-bottom: none; }
+        .ui-panel::after { bottom: 0; right: 0; border-left: none; border-top: none; }
+
+        .btn {
+            margin-top: 40px;
+            background: transparent;
+            border: 2px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 40px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+        .btn:hover, .btn:active { background: var(--neon-blue); color: var(--dark-bg); box-shadow: 0 0 25px var(--neon-blue); }
+
+        /* --- Glitch Animation --- */
+        .glitch { position: relative; }
+        .glitch::before, .glitch::after {
+            content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+        }
+        .glitch::before { left: 2px; text-shadow: -2px 0 var(--neon-pink); clip: rect(44px, 450px, 56px, 0); animation: glitch-anim 5s infinite linear alternate-reverse; }
+        .glitch::after { left: -2px; text-shadow: -2px 0 var(--neon-blue); clip: rect(44px, 450px, 56px, 0); animation: glitch-anim2 5s infinite linear alternate-reverse; }
+        @keyframes glitch-anim {
+            0% { clip: rect(31px, 9999px, 94px, 0); transform: skew(0.85deg); }
+            5% { clip: rect(70px, 9999px, 18px, 0); transform: skew(0.35deg); }
+            10% { clip: rect(2px, 9999px, 42px, 0); transform: skew(0.29deg); }
+            15% { clip: rect(93px, 9999px, 76px, 0); transform: skew(0.08deg); }
+            20% { clip: rect(55px, 9999px, 20px, 0); transform: skew(0.11deg); }
+            100% { clip: rect(67px, 9999px, 62px, 0); transform: skew(0.75deg); }
+        }
+
+        /* --- Slider Unlock UI --- */
+        #slider-container {
+            width: 100%; height: 60px; background: #0a0a12; border: 2px solid var(--neon-blue);
+            border-radius: 30px; position: relative; margin-top: 30px; overflow: hidden;
+        }
+        #slider-text {
+            position: absolute; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center;
+            font-family: 'Orbitron'; letter-spacing: 2px; color: rgba(0, 243, 255, 0.5); pointer-events: none;
+        }
+        #slider-handle {
+            width: 60px; height: 56px; background: var(--neon-blue); border-radius: 50%;
+            position: absolute; top: 0; left: 0; display: flex; justify-content: center; align-items: center; color: var(--dark-bg); font-weight: bold; font-size: 24px;
+            box-shadow: 0 0 15px var(--neon-blue); cursor: grab;
+        }
+
+        /* --- Final Screen Elements --- */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 30px; width: 100%; }
+        .stat-box { border: 1px solid var(--neon-pink); padding: 15px; text-align: center; }
+        .stat-label { font-size: 0.8rem; color: var(--neon-pink); letter-spacing: 1px; }
+        .stat-value { font-family: 'Orbitron'; font-size: 1.5rem; color: var(--text-primary); }
+        .confetti-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; }
+    </style>
+</head>
+<body>
+    <audio id="sfx-hover" src="https://assets.mixkit.co/sfx/preview/mixkit-sci-fi-interface-robot-click-901.mp3" preload="auto"></audio>
+    <audio id="sfx-click" src="https://assets.mixkit.co/sfx/preview/mixkit-futuristic-technology-confirm-2679.mp3" preload="auto"></audio>
+    <audio id="sfx-slide" src="https://assets.mixkit.co/sfx/preview/mixkit-sci-fi-positive-notification-265.mp3" preload="auto"></audio>
+    <audio id="sfx-success" src="https://assets.mixkit.co/sfx/preview/mixkit-video-game-win-2016.mp3" preload="auto"></audio>
+
+    <div class="scanlines"></div>
+    <canvas id="confetti" class="confetti-canvas"></canvas>
+
+    <div id="app-container">
+        <div id="screen-intro" class="screen active">
+            <div class="ui-panel">
+                <h2 style="color: var(--neon-blue)">SYSTEM IDENTITY DETECTED:</h2>
+                <h1 class="glitch" data-text="TRISTAN BURNSIDE">TRISTAN BURNSIDE</h1>
+                <p class="sub-text">ROLE: GAMING UI/UX SPECIALIST</p>
+                <p style="margin-top: 40px; font-size: 1.2rem;">NEW MISSION AVAILABLE. </br>HIGH PRIORITY.</p>
+                <button id="start-btn" class="btn">INITIALIZE</button>
+            </div>
+        </div>
+
+        <div id="screen-unlock" class="screen hidden">
+            <div class="ui-panel" style="width: 100%">
+                <h2 style="color: var(--neon-pink)">ENCRYPTED DATA FOUND</h2>
+                <p>Bio-metric clearance required. Engage interface to decrypt payload.</p>
+                
+                <div id="slider-container">
+                    <div id="slider-text">SLIDE TO DECRYPT >></div>
+                    <div id="slider-handle">>>></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-success" class="screen hidden">
+            <div class="ui-panel">
+                 <h1 class="glitch" data-text="ACHIEVEMENT UNLOCKED!" style="color: var(--neon-pink); text-shadow: 0 0 10px var(--neon-pink);">ACHIEVEMENT UNLOCKED!</h1>
+                 
+                 <h2>HAPPY BIRTHDAY, BRO!</h2>
+                 <p style="font-size: 1.1rem; line-height: 1.5;">
+                     Another year of shipping top-tier designs. Hope your day is bug-free with high frame rates.
+                 </p>
+                 <div class="stats-grid">
+                     <div class="stat-box">
+                         <div class="stat-label">STATUS</div>
+                         <div class="stat-value">LEGENDARY</div>
+                     </div>
+                     <div class="stat-box">
+                         <div class="stat-label">XP GAINED</div>
+                         <div class="stat-value">+365 DAYs</div>
+                     </div>
+                 </div>
+                 <p style="margin-top: 30px; color: var(--neon-blue); font-size: 0.9rem;">[END TRANSMISSION]</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+
+    <script>
+        // --- Sound & Haptics Manager ---
+        const sfxHover = document.getElementById('sfx-hover');
+        const sfxClick = document.getElementById('sfx-click');
+        const sfxSlide = document.getElementById('sfx-slide');
+        const sfxSuccess = document.getElementById('sfx-success');
+        let audioInitialized = false;
+
+        function initAudio() {
+            if (audioInitialized) return;
+            // Play and immediately pause all to unlock mobile audio context
+            [sfxHover, sfxClick, sfxSlide, sfxSuccess].forEach(s => {
+                s.play().then(() => s.pause()).catch(() => {});
+            });
+            audioInitialized = true;
+        }
+
+        function playSound(sound) {
+            if (!audioInitialized) initAudio();
+            sound.currentTime = 0;
+            sound.play().catch(e => console.log("Audio play failed:", e));
+        }
+
+        function hapticTap() {
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+
+        function hapticSuccess() {
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+        }
+
+        // --- Screen Navigation ---
+        const screenIntro = document.getElementById('screen-intro');
+        const screenUnlock = document.getElementById('screen-unlock');
+        const screenSuccess = document.getElementById('screen-success');
+        const startBtn = document.getElementById('start-btn');
+
+        startBtn.addEventListener('click', () => {
+            initAudio();
+            playSound(sfxClick);
+            hapticTap();
+            screenIntro.classList.add('hidden');
+            screenIntro.classList.remove('active');
+            screenUnlock.classList.add('active');
+            screenUnlock.classList.remove('hidden');
+        });
+
+        // --- Slider Unlock Logic ---
+        const sliderContainer = document.getElementById('slider-container');
+        const sliderHandle = document.getElementById('slider-handle');
+        const sliderText = document.getElementById('slider-text');
+        let isDragging = false;
+        let startX, currentX;
+        let containerWidth, handleWidth, maxDrag;
+
+        function updateSliderDimensions() {
+            containerWidth = sliderContainer.offsetWidth;
+            handleWidth = sliderHandle.offsetWidth;
+            maxDrag = containerWidth - handleWidth - 4; // -4 for borders
+        }
+        updateSliderDimensions();
+        window.addEventListener('resize', updateSliderDimensions);
+
+        sliderHandle.addEventListener('mousedown', startDrag);
+        sliderHandle.addEventListener('touchstart', startDrag, {passive: false});
+        document.addEventListener('mousemove', doDrag);
+        document.addEventListener('touchmove', doDrag, {passive: false});
+        document.addEventListener('mouseup', endDrag);
+        document.addEventListener('touchend', endDrag);
+
+        function startDrag(e) {
+            isDragging = true;
+            startX = (e.type === 'touchstart') ? e.touches[0].clientX : e.clientX;
+            sliderHandle.style.transition = 'none';
+            playSound(sfxHover);
+            if(navigator.vibrate) navigator.vibrate(20);
+        }
+
+        function doDrag(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            currentX = (e.type === 'touchmove') ? e.touches[0].clientX : e.clientX;
+            let offsetX = currentX - startX;
+            let position = Math.max(0, Math.min(offsetX, maxDrag));
+            sliderHandle.style.transform = `translateX(${position}px)`;
+            sliderText.style.opacity = 1 - (position / maxDrag);
+
+            // Check unlock condition
+            if (position >= maxDrag * 0.95) {
+                unlockSuccess();
+            }
+        }
+
+        function endDrag() {
+            if (!isDragging) return;
+            isDragging = false;
+            if (currentX - startX < maxDrag * 0.95) {
+                // Snap back if not pulled far enough
+                sliderHandle.style.transition = 'transform 0.3s ease-out';
+                sliderHandle.style.transform = `translateX(0px)`;
+                sliderText.style.opacity = 1;
+            }
+        }
+
+        function unlockSuccess() {
+            isDragging = false;
+            sliderHandle.removeEventListener('mousedown', startDrag);
+            sliderHandle.removeEventListener('touchstart', startDrag);
+            
+            playSound(sfxSlide);
+            setTimeout(() => { playSound(sfxSuccess); }, 500);
+            hapticSuccess();
+
+            screenUnlock.classList.add('hidden');
+            screenUnlock.classList.remove('active');
+            screenSuccess.classList.add('active');
+            screenSuccess.classList.remove('hidden');
+
+            // Fire confetti
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#00f3ff', '#ff00ff'] });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#00f3ff', '#ff00ff'] });
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        // Basic button sound attach
+        startBtn.addEventListener('mouseenter', () => playSound(sfxHover));
+    </script>
+</body>
+</html>
